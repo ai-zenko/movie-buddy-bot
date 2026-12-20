@@ -47,14 +47,33 @@ python -m bot.main
    - **Machine type:** `e2-micro`
    - **Boot disk:** Debian 12, **Standard persistent disk**, 10–30 ГБ
 3. Коли машина створиться, натисни **SSH** навпроти неї: відкриється термінал у браузері.
-4. Встав одну команду, потім по черзі введи ключі, коли скрипт попросить:
+4. Встав у термінал цей блок повністю, натисни Enter і роби, що він каже:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ai-zenko/movie-buddy-bot/main/deploy/install.sh | sudo bash
+sudo bash <<'EOF'
+set -euo pipefail
+apt-get update -qq && apt-get install -y -qq git openssh-client >/dev/null
+mkdir -p /root/.ssh && chmod 700 /root/.ssh
+[ -f /root/.ssh/movie_buddy ] || ssh-keygen -t ed25519 -N "" -q -C movie-buddy-server -f /root/.ssh/movie_buddy
+printf 'Host github.com\n  IdentityFile /root/.ssh/movie_buddy\n  StrictHostKeyChecking accept-new\n' > /root/.ssh/config
+echo; echo "=== Скопіюй рядок нижче і додай його на GitHub як Deploy key ==="; echo
+cat /root/.ssh/movie_buddy.pub
+echo; echo "https://github.com/ai-zenko/movie-buddy-bot/settings/keys/new"
+read -r -p "Коли додаси — натисни Enter " </dev/tty
+[ -d /opt/movie-buddy-bot/.git ] || git clone -q git@github.com:ai-zenko/movie-buddy-bot.git /opt/movie-buddy-bot
+bash /opt/movie-buddy-bot/deploy/install.sh
+EOF
 ```
 
-Ця ж команда оновлює бота до свіжої версії, а збережені ключі лишаються. Логи можна дивитись так:
-`sudo journalctl -u movie-buddy-bot -f`.
+   Скрипт покаже рядок, що починається з `ssh-ed25519`. Це ключ «тільки для читання» для цього
+   сервера, він не секретний. Відкрий посилання, яке покаже скрипт, встав рядок у поле **Key**,
+   у **Title** напиши `server` і натисни **Add key**. Галочку «Allow write access» не став. Потім
+   повернись у термінал, натисни Enter і введи ключі, коли скрипт попросить.
+
+Так репозиторій лишається приватним: код може скачати тільки твій сервер.
+
+Оновити бота до свіжої версії (ключі лишаються): `sudo bash /opt/movie-buddy-bot/deploy/install.sh`.
+Логи: `sudo journalctl -u movie-buddy-bot -f`.
 
 ## Тести
 

@@ -3,11 +3,11 @@
 # and runs it as a systemd service that starts on boot and restarts on failure.
 #
 # Run on the server:
-#   curl -fsSL https://raw.githubusercontent.com/ai-zenko/movie-buddy-bot/main/deploy/install.sh | sudo bash
+#   first time: deploy/bootstrap.sh (see README); later: sudo bash /opt/movie-buddy-bot/deploy/install.sh
 # Re-running it updates the code and keeps the existing keys.
 set -euo pipefail
 
-REPO_URL="https://github.com/ai-zenko/movie-buddy-bot.git"
+REPO_URL="git@github.com:ai-zenko/movie-buddy-bot.git"
 APP_DIR="/opt/movie-buddy-bot"
 DATA_DIR="/var/lib/movie-buddy-bot"
 ENV_FILE="/etc/movie-buddy-bot.env"
@@ -102,7 +102,7 @@ if systemctl is-active -q "$SERVICE"; then
   echo
   echo "✅ Бот запущений! Напиши йому /start у Telegram."
   echo "   Логи:      sudo journalctl -u $SERVICE -f"
-  echo "   Оновити:   повтори цю ж команду встановлення"
+  echo "   Оновити:   sudo bash /opt/movie-buddy-bot/deploy/install.sh"
   echo "   Змінити ключі: sudo nano $ENV_FILE && sudo systemctl restart $SERVICE"
 else
   echo "❌ Бот не стартував. Ось останні логи:"
