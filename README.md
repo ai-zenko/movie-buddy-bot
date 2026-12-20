@@ -36,6 +36,26 @@ python -m bot.main
 
 Бот відповідає тільки тим, чиї ID записані в `ALLOWED_USER_IDS`, щоб ніхто інший не витрачав твій ключ Claude.
 
+## Безкоштовний сервер у Google Cloud
+
+У Google Cloud є «Always Free»: одна машина e2-micro безкоштовно назавжди. Карту при реєстрації
+просять, але в межах безкоштовного ліміту гроші не списуються.
+
+1. Зайди на [console.cloud.google.com](https://console.cloud.google.com) через свій Google-акаунт.
+2. **Compute Engine → VM instances → Create instance** і вибери:
+   - **Region:** `us-central1`, `us-west1` або `us-east1` (тільки в них безкоштовно)
+   - **Machine type:** `e2-micro`
+   - **Boot disk:** Debian 12, **Standard persistent disk**, 10–30 ГБ
+3. Коли машина створиться, натисни **SSH** навпроти неї: відкриється термінал у браузері.
+4. Встав одну команду, потім по черзі введи ключі, коли скрипт попросить:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ai-zenko/movie-buddy-bot/main/deploy/install.sh | sudo bash
+```
+
+Ця ж команда оновлює бота до свіжої версії, а збережені ключі лишаються. Логи можна дивитись так:
+`sudo journalctl -u movie-buddy-bot -f`.
+
 ## Тести
 
 ```bash
@@ -57,5 +77,4 @@ pytest -q
 
 - Кнопки 👍/👎 під кожною порадою
 - Імпорт історії переглядів з Netflix (CSV) або Letterboxd
-- Деплой 24/7 (Railway, Fly.io або VPS)
 - Щотижнева персональна добірка новинок
