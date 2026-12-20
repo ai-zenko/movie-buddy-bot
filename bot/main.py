@@ -67,7 +67,9 @@ async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     cfg = load_config()
     store = Store(cfg.db_path)
-    tmdb = TMDB(cfg.tmdb_key, cfg.watch_region)
+    tmdb = TMDB(cfg.tmdb_key, cfg.watch_region) if cfg.tmdb_key else None
+    if tmdb is None:
+        log.info("TMDB_API_KEY не задано: бот шукає фільми через веб-пошук")
     brain = Brain(store, tmdb, cfg.model, cfg.effort)
 
     bot = Bot(cfg.telegram_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
@@ -111,7 +113,8 @@ async def main() -> None:
     try:
         await dp.start_polling(bot)
     finally:
-        await tmdb.close()
+        if tmdb:
+            await tmdb.close()
 
 
 def _escape(text: str) -> str:

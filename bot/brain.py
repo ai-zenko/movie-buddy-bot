@@ -9,7 +9,7 @@ import anthropic
 
 from .db import Store
 from .tmdb import TMDB
-from .tools import TOOLS, ToolError, run_tool
+from .tools import ToolError, run_tool, tools_for
 
 log = logging.getLogger(__name__)
 
@@ -37,8 +37,10 @@ SYSTEM_PROMPT = """\
 4. Ніколи не радь те, що вже є в профілі як бачене, disliked чи not_interested. \
 Тайтли з want_to_watch можна нагадувати.
 
-5. Радь тільки те, що існує: перед порадою перевір тайтл через search_titles або \
-get_title_details і візьми звідти рік, рейтинг і де дивитись.
+5. Радь тільки те, що існує: перед порадою перевір тайтл інструментами (search_titles / \
+get_title_details, якщо вони є, інакше web_search) і візьми звідти рік, рейтинг і де \
+дивитись легально в Україні. web_search також для свіжого: новинки, анонси нових сезонів. \
+Не сип посиланнями на джерела, якщо користувач їх не просив.
 
 Формат поради: 3–5 тайтлів. Для кожного: назва (рік), фільм чи серіал, тривалість \
 або кількість сезонів (і чи завершений серіал), 1–2 речення «чому саме тобі» з \
@@ -62,12 +64,13 @@ def _dump(block) -> dict:
 
 
 class Brain:
-    def __init__(self, store: Store, tmdb: TMDB, model: str, effort: str):
+    def __init__(self, store: Store, tmdb: TMDB | None, model: str, effort: str):
         self.client = anthropic.AsyncAnthropic()
         self.store = store
         self.tmdb = tmdb
         self.model = model
         self.effort = effort
+        self.tools = tools_for(tmdb is not None)
         self._locks: dict[int, asyncio.Lock] = {}
 
     def reset(self, user_id: int) -> None:
@@ -98,7 +101,7 @@ class Brain:
                 model=self.model,
                 max_tokens=16000,
                 system=SYSTEM_PROMPT,
-                tools=TOOLS,
+                tools=self.tools,
                 messages=messages,
                 output_config={"effort": self.effort},
                 cache_control={"type": "ephemeral"},
@@ -112,6 +115,10 @@ class Brain:
             if response.stop_reason == "refusal":
                 self.store.save_conversation(user_id, messages)
                 return "Вибач, з цим допомогти не можу 🙈 Спробуй переформулювати."
+
+            if response.stop_reason == "pause_turn":
+                # A long web search paused the turn: send the history back to let it continue.
+                continue
 
             if response.stop_reason == "tool_use":
                 results = []
@@ -130,7 +137,7 @@ class Brain:
                 messages.append({"role": "user", "content": results})
                 continue
 
-            # end_turn, max_tokens, pause_turn...: show what we have.
+            # end_turn, max_tokens...: show what we have.
             self.store.save_conversation(user_id, messages)
             answer = "\n".join(b.text for b in response.content if b.type == "text").strip()
             if response.stop_reason == "max_tokens":

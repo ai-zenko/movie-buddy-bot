@@ -1,6 +1,7 @@
 """SQLite storage: what the user watched and how they liked it, free-form
 preferences, and the current conversation with Claude."""
 
+import hashlib
 import json
 import sqlite3
 import time
@@ -50,6 +51,9 @@ class Store:
             raise ValueError("kind must be 'movie' or 'tv'")
         if rating is not None and not 1 <= rating <= 10:
             raise ValueError("rating must be 1..10")
+        if not tmdb_id:
+            # No TMDB: a negative id derived from the title keeps one row per title.
+            tmdb_id = -(int(hashlib.sha1(f"{title.lower().strip()}|{year}".encode()).hexdigest()[:12], 16))
         self.conn.execute(
             """INSERT INTO titles (user_id, tmdb_id, kind, title, year, status, rating, note, updated)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)

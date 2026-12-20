@@ -108,3 +108,28 @@ def test_split_message():
     parts = split_message(text, limit=100)
     assert all(len(p) <= 100 for p in parts)
     assert "".join(parts).count("абзац") == 2000
+
+
+def test_tools_without_tmdb():
+    from bot.tools import tools_for
+    names = [t["name"] for t in tools_for(False)]
+    assert "web_search" in names and "search_titles" not in names and "save_title" in names
+    assert "search_titles" in [t["name"] for t in tools_for(True)]
+
+
+def test_save_title_without_tmdb_id(store):
+    store.save_title(1, 0, "movie", "Інтерстеллар", 2014, "loved", None, None)
+    store.save_title(1, 0, "movie", "Інтерстеллар", 2014, "liked", 8, None)
+    [t] = store.titles(1)
+    assert t["tmdb_id"] < 0 and t["status"] == "liked"
+    assert store.remove_title(1, t["tmdb_id"], "movie")
+
+
+def test_brain_pause_turn_without_tmdb(store):
+    brain = Brain(store, None, "claude-opus-5-5", "medium")
+    brain.client = FakeClient([
+        msg([{"type": "text", "text": "Шукаю..."}], "pause_turn"),
+        msg([{"type": "text", "text": "Готово"}], "end_turn"),
+    ])
+    assert asyncio.run(brain.reply(1, "що нового?")) == "Готово"
+    assert len(brain.client.beta.messages.calls) == 2

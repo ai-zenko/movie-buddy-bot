@@ -51,19 +51,21 @@ if [[ ! -f "$ENV_FILE" ]]; then
   echo "==> Тепер ключі. Те, що вводиш, не відображається на екрані — так і треба."
   ask() {  # ask VAR "prompt" [hidden]
     local value=""
-    while [[ -z "$value" ]]; do
+    while true; do
       if [[ "${3:-}" == hidden ]]; then
         read -r -s -p "$2: " value </dev/tty; echo
       else
         read -r -p "$2: " value </dev/tty
       fi
+      [[ -n "$value" || "${3:-}" == optional || "${4:-}" == optional ]] && break
     done
-    printf '%s=%s\n' "$1" "$value" >> "$ENV_FILE.tmp"
+    [[ -n "$value" ]] && printf '%s=%s\n' "$1" "$value" >> "$ENV_FILE.tmp"
+    return 0
   }
   umask 077
   : > "$ENV_FILE.tmp"
   ask TELEGRAM_BOT_TOKEN "Токен бота від @BotFather" hidden
-  ask TMDB_API_KEY "Ключ TMDB (API Key або Read Access Token)" hidden
+  ask TMDB_API_KEY "Ключ TMDB (необов'язково — Enter, щоб пропустити)" hidden optional
   ask ANTHROPIC_API_KEY "Ключ Claude API" hidden
   ask ALLOWED_USER_IDS "Твій Telegram ID (з @userinfobot; кілька — через кому)"
   echo "DB_PATH=$DATA_DIR/movie_buddy.db" >> "$ENV_FILE.tmp"

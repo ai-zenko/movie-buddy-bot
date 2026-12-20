@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 @dataclass(frozen=True)
 class Config:
     telegram_token: str
-    tmdb_key: str
+    tmdb_key: str | None
     allowed_user_ids: frozenset[int]
     model: str
     effort: str
@@ -37,7 +37,7 @@ def load_config() -> Config:
 
     return Config(
         telegram_token=required("TELEGRAM_BOT_TOKEN"),
-        tmdb_key=required("TMDB_API_KEY"),
+        tmdb_key=os.getenv("TMDB_API_KEY", "").strip() or None,
         allowed_user_ids=frozenset(allowed),
         model=os.getenv("CLAUDE_MODEL", "claude-opus-5-5"),
         effort=os.getenv("CLAUDE_EFFORT", "medium"),

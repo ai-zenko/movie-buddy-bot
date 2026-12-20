@@ -73,7 +73,8 @@ TOOLS = [
         "name": "save_title",
         "description": "Запам'ятати ставлення користувача до тайтлу. Викликай щоразу, коли "
                        "користувач каже, що щось бачив, що йому сподобалось/не сподобалось, "
-                       "що хоче подивитись, або що порада йому не цікава. Спершу знайди tmdb_id.",
+                       "що хоче подивитись, або що порада йому не цікава. Якщо є search_titles, "
+                       "спершу знайди tmdb_id; без TMDB передай tmdb_id = 0.",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -129,6 +130,17 @@ TOOLS = [
     },
 ]
 
+TMDB_TOOLS = {"search_titles", "get_title_details", "discover_titles", "get_trending"}
+
+# Anthropic-hosted web search: fresh info (new releases, reviews, Ukrainian services).
+WEB_SEARCH = {"type": "web_search_20260318", "name": "web_search", "max_uses": 5}
+
+
+def tools_for(tmdb_enabled: bool) -> list[dict]:
+    tools = [t for t in TOOLS if tmdb_enabled or t["name"] not in TMDB_TOOLS]
+    return tools + [WEB_SEARCH]
+
+
 _REQUIRED = {t["name"]: t["input_schema"].get("required", []) for t in TOOLS}
 
 
@@ -136,7 +148,7 @@ class ToolError(Exception):
     pass
 
 
-async def run_tool(name: str, args: dict, *, user_id: int, store: Store, tmdb: TMDB) -> str:
+async def run_tool(name: str, args: dict, *, user_id: int, store: Store, tmdb: TMDB | None) -> str:
     """Run one tool call and return its result as text (JSON or a short message)."""
     if name not in _REQUIRED:
         raise ToolError(f"Невідомий інструмент: {name}")
@@ -145,6 +157,8 @@ async def run_tool(name: str, args: dict, *, user_id: int, store: Store, tmdb: T
     missing = [k for k in _REQUIRED[name] if k not in args]
     if missing:
         raise ToolError(f"Бракує полів: {', '.join(missing)}")
+    if name in TMDB_TOOLS and tmdb is None:
+        raise ToolError("TMDB не підключено, користуйся web_search")
 
     try:
         if name == "search_titles":
