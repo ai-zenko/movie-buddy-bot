@@ -133,3 +133,21 @@ def test_brain_pause_turn_without_tmdb(store):
     ])
     assert asyncio.run(brain.reply(1, "що нового?")) == "Готово"
     assert len(brain.client.beta.messages.calls) == 2
+
+
+def test_connector_app(monkeypatch):
+    from starlette.testclient import TestClient
+    from connector import server
+
+    monkeypatch.setenv("CONNECTOR_TOKEN", "t" * 20)
+    headers = {"Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18"}
+    with TestClient(server.create_app()) as client:
+        assert client.post("/mcp", json={}, headers=headers).status_code == 404
+        r = client.post("/" + "t" * 20, headers=headers,
+                        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        names = {t["name"] for t in r.json()["result"]["tools"]}
+        assert names == {"search_titles", "get_title_details", "discover_titles", "get_trending"}
+
+    monkeypatch.setenv("CONNECTOR_TOKEN", "short")
+    with pytest.raises(RuntimeError):
+        server.create_app()

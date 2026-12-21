@@ -96,6 +96,11 @@ class TMDB:
             out["episode_runtime_min"] = (d.get("episode_run_time") or [None])[0]
             out["status"] = d.get("status")  # Ended / Returning Series / Canceled
             out["last_air_date"] = d.get("last_air_date")
+            for key in ("last_episode_to_air", "next_episode_to_air"):
+                ep = d.get(key)
+                if ep:
+                    out[key] = {"season": ep.get("season_number"), "episode": ep.get("episode_number"),
+                                "name": ep.get("name"), "air_date": ep.get("air_date")}
         out["cast"] = [c["name"] for c in d.get("credits", {}).get("cast", [])[:6]]
         kw = d.get("keywords", {})
         out["keywords"] = [k["name"] for k in (kw.get("keywords") or kw.get("results") or [])][:15]
